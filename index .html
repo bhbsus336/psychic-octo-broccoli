@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>حسابات شفتات العيادة</title>
+<!--
+  ملف واحد جاهز للرفع على GitHub Pages.
+  الموقع بيفتح مباشرة على الحسابات، والبيانات مشتركة على أي جهاز يفتح اللينك.
+  المفتاح المتركب تحت مفتاح عام آمن للمتصفح. متضيفش أي مفتاح سري هنا أبدًا.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --indigo:#3b2fd6; --indigo-dark:#2d21ad; --indigo-soft:#eeecfd;
+    --bg:#f6f7fb; --card:#fff; --ink:#1c2138; --muted:#6b7194; --faint:#9aa0bd;
+    --line:#e5e7f2; --input:#f7f8fc;
+    --green:#0e9f6e; --green-soft:#e2f4ec;
+    --red:#e11d48; --red-soft:#fde8ec;
+    --orange:#e8830c; --orange-soft:#fdf0dc;
+    --shadow:0 1px 2px rgba(28,33,56,.05),0 8px 24px -12px rgba(28,33,56,.14);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo",system-ui,sans-serif;font-size:16px;line-height:1.55}
+  h1,h2,h3{margin:0}
+  button,input,select{font-family:inherit;font-size:16px}
+  button{cursor:pointer}
+  .hidden{display:none !important}
+  .wrap{max-width:768px;margin:0 auto;padding:0 14px}
+
+  /* ---------- Header ---------- */
+  header.top{background:#3b2fd6;color:#fff;padding:26px 0 20px;text-align:center}
+  .brand-icon{width:58px;height:58px;margin:0 auto 8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:16px;display:grid;place-items:center;color:#fff}
+  header.top h1{font-size:clamp(25px,6vw,34px);font-weight:900;line-height:1.3}
+  .month-bar{margin-top:18px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:11px 14px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .month-bar label{font-weight:800;white-space:nowrap}
+  .month-bar input[type="month"]{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:6px 10px;min-height:2.75rem;color-scheme:dark;max-width:100%}
+  .month-bar input[type="month"]:focus{outline:2px solid #b7b0ff;outline-offset:1px}
+  #month-name{font-weight:700;color:#d8d3ff;white-space:nowrap}
+
+  /* ---------- Alert ---------- */
+  #alert{margin-top:16px;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px;line-height:1.65}
+  #alert.ok{background:var(--green-soft);color:#065f46;border:1px solid #a7e3c8}
+  #alert.err{background:var(--red-soft);color:#9f1239;border:1px solid #f5b5c4}
+  .loading-line{color:var(--muted);font-size:14px;font-weight:700;padding:12px 2px 0;text-align:center}
+
+  /* ---------- Summary ---------- */
+  .summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}
+  .stat .label{color:var(--muted);font-weight:700;font-size:14.5px}
+  .stat .value{font-weight:900;font-size:clamp(20px,5.4vw,28px);margin-top:4px;line-height:1.25;overflow-wrap:anywhere}
+  .stat .value small{font-size:.58em;font-weight:800}
+  .profit{grid-column:1/-1;text-align:center;padding:20px 16px}
+  .profit .label{font-size:16px;color:var(--ink);font-weight:800}
+  .profit .value{font-size:clamp(28px,7vw,38px)}
+  .profit .equation{color:var(--muted);font-size:13.5px;font-weight:600;margin-top:4px}
+
+  /* ---------- Tabs ---------- */
+  nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0 0;border-bottom:2px solid var(--line)}
+  nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 2px 9px;font-weight:800;font-size:14.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+  nav.tabs button span{text-align:center;line-height:1.35;overflow-wrap:anywhere}
+  nav.tabs button:hover{color:var(--indigo)}
+  nav.tabs button[aria-selected="true"]{color:var(--indigo);border-bottom-color:var(--indigo)}
+
+  main{padding:18px 0 54px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px}
+  .panel + .panel{margin-top:14px}
+  .panel h2{font-size:19px;font-weight:900}
+  .panel .hint{color:var(--muted);font-size:14px;margin:5px 0 0;line-height:1.7}
+  .list-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .list-head .total{margin-inline-start:auto;font-weight:900;font-size:18px;white-space:nowrap}
+
+  form.grid{display:grid;grid-template-columns:1fr;gap:13px;margin-top:16px}
+  @media (min-width:620px){form.grid{grid-template-columns:1fr 1fr}}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field label{font-size:13.5px;font-weight:700;color:var(--muted)}
+  .field input,.field select{width:100%;background:var(--input);border:1px solid var(--line);border-radius:11px;padding:8px 12px;color:var(--ink);min-height:2.9rem}
+  .field input:focus,.field select:focus{outline:2px solid var(--indigo);outline-offset:0;border-color:transparent;background:#fff}
+  .form-actions{grid-column:1/-1;display:flex;flex-direction:column;gap:9px}
+  .btn{border:0;border-radius:12px;padding:11px 20px;font-weight:800;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:3rem;width:100%}
+  .btn-primary{background:var(--indigo);color:#fff}
+  .btn-primary:hover{background:var(--indigo-dark)}
+  .btn-ghost{background:var(--indigo-soft);color:var(--indigo-dark)}
+  .btn-ghost:hover{background:#e1ddfb}
+  .btn-danger{background:var(--red);color:#fff}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .toolbar{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+  @media (min-width:620px){.toolbar{flex-direction:row}.toolbar .btn{flex:1}}
+  .note-box{background:var(--indigo-soft);border-radius:12px;padding:12px 14px;font-size:13.5px;color:#37306e;margin-top:14px;line-height:1.75}
+  .note-box code{direction:ltr;unicode-bidi:embed;background:#fff;padding:1px 6px;border-radius:6px;font-size:12.5px}
+  .confirm-box{margin-top:14px;border:1px solid #f5b5c4;background:#fff5f7;border-radius:12px;padding:14px}
+  .confirm-box p{margin:0;font-weight:700;line-height:1.75;white-space:pre-line}
+  .confirm-box .actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+  .confirm-box .actions .btn{width:auto;flex:1;min-width:130px}
+
+  /* ---------- Lists ---------- */
+  ul.rows{list-style:none;margin:12px 0 0;padding:0}
+  ul.rows li{display:flex;align-items:center;gap:10px;padding:13px 2px;border-top:1px solid var(--line);flex-wrap:wrap}
+  ul.rows li:first-child{border-top:0}
+  .row-main{min-width:0;flex:1 1 180px}
+  .row-title{font-weight:800;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .row-meta{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere;line-height:1.65}
+  .row-amount{font-weight:900;font-size:18px;white-space:nowrap}
+  .row-amount small{font-size:.65em}
+  .badge{font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap}
+  .badge.morning{background:var(--orange-soft);color:#92400e}
+  .badge.evening{background:var(--indigo-soft);color:var(--indigo-dark)}
+  .badge.long{background:var(--green-soft);color:#065f46}
+  .badge.night{background:#e2e4f5;color:#3730a3}
+  .badge.cat{background:var(--red-soft);color:#9f1239}
+  .row-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .small-btn{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:10px;padding:6px 14px;font-size:13.5px;font-weight:800;min-height:2.5rem}
+  .small-btn:hover{color:var(--indigo);border-color:var(--indigo)}
+  .small-btn.danger:hover{color:var(--red);border-color:var(--red)}
+  .small-btn.confirm-del{background:var(--red);border-color:var(--red);color:#fff}
+  .delete-q{font-weight:800;color:var(--red);font-size:14px}
+  .empty{text-align:center;color:var(--muted);padding:30px 14px;font-size:15px;line-height:1.75}
+  .empty strong{display:block;color:var(--ink);font-size:17px;font-weight:900}
+  .search-box{margin-top:14px}
+  .search-box input{width:100%;background:var(--input);border:1px solid var(--line);border-radius:11px;padding:8px 12px;min-height:2.9rem;color:var(--ink)}
+  .search-box input:focus{outline:2px solid var(--indigo);outline-offset:0;border-color:transparent;background:#fff}
+
+  /* ---------- Backup ---------- */
+  .backup-card{border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+  .backup-card h3{font-size:17px;font-weight:900}
+  .backup-card p{margin:5px 0 14px;color:var(--muted);font-size:14px;line-height:1.75}
+  @media (max-width:420px){
+    .panel{padding:17px 15px}
+    nav.tabs button{font-size:12.5px}
+    .stat{padding:14px 12px}
+    .month-bar{gap:8px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M7 10V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/><path d="M9 7h6"/><circle cx="9" cy="14.5" r=".6" fill="currentColor"/><circle cx="12" cy="14.5" r=".6" fill="currentColor"/><circle cx="15" cy="14.5" r=".6" fill="currentColor"/><path d="M9 18h6"/></svg>
+    </div>
+    <h1>حسابات شفتات العيادة</h1>
+    <div class="month-bar">
+      <label for="month-picker">شهر الحساب:</label>
+      <input id="month-picker" type="month" />
+      <span id="month-name"></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="alert" class="hidden" role="status" aria-live="polite"></div>
+
+  <section class="summary" aria-label="ملخص الشهر">
+    <div class="stat">
+      <div class="label">إيرادات الشفتات</div>
+      <div class="value" id="sum-revenue" style="color:var(--green)">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">المصروفات</div>
+      <div class="value" id="sum-expenses" style="color:var(--red)">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">المرتبات</div>
+      <div class="value" id="sum-salaries" style="color:var(--orange)">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">شفتات مسجلة في الشهر</div>
+      <div class="value" id="sum-shift-count">—</div>
+    </div>
+    <div class="stat profit">
+      <div class="label">صافي الربح الشهري</div>
+      <div class="value" id="sum-profit">—</div>
+      <div class="equation">إيرادات الشفتات − المصروفات − المرتبات</div>
+    </div>
+  </section>
+
+  <div class="loading-line hidden" id="loading-line">جاري تحميل بيانات الشهر…</div>
+
+  <nav class="tabs" role="tablist" aria-label="أقسام الحسابات">
+    <button type="button" role="tab" data-tab="shifts" aria-selected="true">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <span>إغلاق الشفتات</span>
+    </button>
+    <button type="button" role="tab" data-tab="expenses" aria-selected="false">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+      <span>مصروفات إكسل</span>
+    </button>
+    <button type="button" role="tab" data-tab="salaries" aria-selected="false">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.6M18.5 15.4c1.7.8 2.7 2.3 3.1 4.6"/></svg>
+      <span>المرتبات</span>
+    </button>
+    <button type="button" role="tab" data-tab="backup" aria-selected="false">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+      <span>النسخة الاحتياطية</span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- ===== إغلاق الشفتات ===== -->
+    <section id="tab-shifts">
+      <div class="panel">
+        <h2 id="shift-form-title">تسجيل إغلاق شفت جديد</h2>
+        <form class="grid" id="shift-form">
+          <div class="field">
+            <label for="shift-date">التاريخ</label>
+            <input id="shift-date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="shift-type">الشفت</label>
+            <select id="shift-type">
+              <option value="morning">صباحي</option>
+              <option value="evening">مسائي</option>
+              <option value="long">لونج - يوم كامل</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="shift-amount">حصيلة الشفت (ج.م)</label>
+            <input id="shift-amount" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="shift-notes">ملاحظات (اختياري)</label>
+            <input id="shift-notes" type="text" placeholder="مثال: ناقص ٥٠ عهدة" />
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="shift-submit">تسجيل وإغلاق الشفت</button>
+            <button class="btn btn-ghost hidden" type="button" id="shift-cancel-edit">إلغاء التعديل</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="list-head">
+          <h2 id="shifts-list-title">شفتات الشهر</h2>
+          <span class="total" id="shifts-total" style="color:var(--green)"></span>
+        </div>
+        <div id="shifts-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== مصروفات إكسل ===== -->
+    <section id="tab-expenses" class="hidden">
+      <div class="panel">
+        <h2>مصروفات من ملف إكسل</h2>
+        <p class="hint">استورد مصروفاتك من ملف إكسل محفوظ بصيغة CSV، أو نزّل مصروفات الشهر الحالي في ملف يفتح في إكسل.</p>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary" id="csv-import-btn">استيراد ملف إكسل (CSV)</button>
+          <button type="button" class="btn btn-ghost" id="csv-export">تحميل مصروفات الشهر (CSV)</button>
+          <input id="csv-import" type="file" accept=".csv,text/csv" class="hidden" />
+        </div>
+        <div class="note-box">
+          ملف الاستيراد يقبل أعمدة بالعربي أو الإنجليزي، بأي ترتيب:
+          <code>date</code> <code>category</code> <code>amount</code>
+          أو التاريخ، الـItem، المبلغ. من إكسل اختار «حفظ باسم» ثم CSV.
+        </div>
+        <div id="import-confirm"></div>
+      </div>
+
+      <div class="panel">
+        <h2 id="expense-form-title">تسجيل مصروف يدويًا</h2>
+        <form class="grid" id="expense-form">
+          <div class="field">
+            <label for="expense-date">التاريخ</label>
+            <input id="expense-date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="expense-category">الـItem</label>
+            <input id="expense-category" type="text" list="category-list" placeholder="أدوية، إيجار، كهربا…" />
+            <datalist id="category-list">
+              <option value="مستلزمات طبية"></option>
+              <option value="أدوية"></option>
+              <option value="إيجار"></option>
+              <option value="كهرباء ومياه"></option>
+              <option value="نظافة"></option>
+              <option value="صيانة"></option>
+              <option value="دعاية"></option>
+              <option value="أخرى"></option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="expense-new-item">Item جديد</label>
+            <div style="display:flex;gap:8px">
+              <input id="expense-new-item" type="text" placeholder="اكتب Item جديد…" style="flex:1;min-width:0" />
+              <button class="btn btn-ghost" type="button" id="expense-add-item">إضافة Item جديد</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="expense-amount">المبلغ (ج.م)</label>
+            <input id="expense-amount" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0" />
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="expense-submit">حفظ المصروف</button>
+            <button class="btn btn-ghost hidden" type="button" id="expense-cancel-edit">إلغاء التعديل</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="list-head">
+          <h2 id="expenses-list-title">مصروفات الشهر</h2>
+          <span class="total" id="expenses-total" style="color:var(--red)"></span>
+        </div>
+        <div id="expense-item-totals"></div>
+        <div class="search-box hidden" id="expense-search-box">
+          <input id="expense-search" type="search" placeholder="ابحث في المصروفات…" aria-label="البحث في المصروفات" />
+        </div>
+        <div id="expenses-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== المرتبات ===== -->
+    <section id="tab-salaries" class="hidden">
+      <div class="panel">
+        <h2 id="salary-form-title">مرتب موظف في شهر الحساب</h2>
+        <form class="grid" id="salary-form">
+          <div class="field">
+            <label for="salary-name">اسم الموظف</label>
+            <input id="salary-name" type="text" required placeholder="الاسم" />
+          </div>
+          <div class="field">
+            <label for="salary-base">المرتب (ج.م)</label>
+            <input id="salary-base" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0" />
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="salary-submit">حفظ المرتب</button>
+            <button class="btn btn-ghost hidden" type="button" id="salary-cancel-edit">إلغاء التعديل</button>
+          </div>
+        </form>
+        <div class="toolbar">
+          <button type="button" class="btn btn-ghost" id="copy-prev-month">نسخ موظفي الشهر اللي فات</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="list-head">
+          <h2 id="salaries-list-title">مرتبات الشهر</h2>
+          <span class="total" id="salaries-total" style="color:var(--orange)"></span>
+        </div>
+        <div id="salaries-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== النسخة الاحتياطية ===== -->
+    <section id="tab-backup" class="hidden">
+      <div class="panel">
+        <h2>النسخة الاحتياطية (Backup)</h2>
+        <p class="hint">ملف واحد فيه كل بيانات الموقع: الشفتات والمصروفات والمرتبات في كل الشهور. احفظه عندك، وتقدر ترجّعه في أي وقت.</p>
+
+        <div class="backup-card">
+          <h3>تحميل ملف</h3>
+          <p>بينزّل نسخة كاملة من بيانات الموقع دلوقتي في ملف JSON على جهازك.</p>
+          <button type="button" class="btn btn-primary" id="backup-download">تحميل ملف</button>
+        </div>
+
+        <div class="backup-card">
+          <h3>استرجاع ملف</h3>
+          <p>بيرجّع البيانات من ملف نسخة احتياطية، وبيستبدل بيانات الموقع الحالية كلها. هنوريك عدد السجلات ونسألك للتأكيد قبل أي تغيير.</p>
+          <button type="button" class="btn btn-ghost" id="backup-restore-btn">استرجاع ملف</button>
+          <input id="backup-restore" type="file" accept=".json,application/json" class="hidden" />
+          <div id="restore-confirm"></div>
+        </div>
+
+        <div class="backup-card">
+          <h3>تقرير الشهر</h3>
+          <p>بينزّل تقرير شهر الحساب الحالي في ملف CSV يفتح في إكسل: الملخص وصافي الربح، والشفتات والمصروفات والمرتبات.</p>
+          <button type="button" class="btn btn-ghost" id="report-download">تحميل تقرير الشهر (CSV)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   إعدادات الربط مع Supabase
+   المفتاح اللي تحت مفتاح عام (Publishable key) آمن يتحط في الموقع.
+   الموقع بيفتح مباشرة على الحسابات من غير أي شاشة دخول،
+   ونفس البيانات بتظهر على أي جهاز يفتح اللينك.
+   اوعى تحط أي مفتاح سري هنا أبدًا.
+   ===================================================================== */
+var SUPABASE_URL = "https://igonjcgouuafjdbotofn.supabase.co";
+var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_hdIwaxaKbCETRz_Iwsxx8w_8N_QZduO";
+/* ===================================================================== */
+
+var db = null;
+if (window.supabase) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+var state = {
+  month: "", shifts: [], expenses: [], salaries: [], loaded: false,
+  editing: { shifts: null, expenses: null, salaries: null },
+  confirmDelete: null, expenseSearch: "",
+  pendingImport: null, pendingRestore: null
+};
+
+/* night للعرض بس عشان أي بيانات قديمة تظهر صح؛ النموذج ما بيقدّمهوش كاختيار */
+var SHIFT_LABELS = { morning: "صباحي", evening: "مسائي", long: "لونج", night: "ليلي" };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+function money(v) {
+  var n = num(v);
+  var text = new Intl.NumberFormat("ar-EG-u-nu-latn", {
+    minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2
+  }).format(n);
+  return text + ' <small>ج.م</small>';
+}
+function moneyPlain(v) {
+  return new Intl.NumberFormat("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }).format(num(v)) + " ج.م";
+}
+function pad(n) { return String(n).padStart(2, "0"); }
+function todayISO() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function currentMonth() { return todayISO().slice(0, 7); }
+function nextMonthStart(month) {
+  var y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
+  return m === 12 ? (y + 1) + "-01-01" : y + "-" + pad(m + 1) + "-01";
+}
+function prevMonth(month) {
+  var y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
+  return m === 1 ? (y - 1) + "-12" : y + "-" + pad(m - 1);
+}
+function fmtDate(iso) {
+  var p = String(iso).split("-");
+  if (p.length !== 3) return esc(iso);
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
+}
+function monthName(month) {
+  var d = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1);
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", { month: "long", year: "numeric" }).format(d);
+}
+
+function showAlert(msg, isError) {
+  var el = $("alert");
+  el.textContent = msg;
+  el.className = isError ? "err" : "ok";
+  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function hideAlert() { $("alert").className = "hidden"; }
+
+function arabicError(err, fallback) {
+  var m = (err && (err.message || err.error_description)) || "";
+  var low = m.toLowerCase();
+  if (low.indexOf("rate limit") > -1 || low.indexOf("too many") > -1) return "محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.";
+  if (low.indexOf("failed to fetch") > -1 || low.indexOf("network") > -1) return "مفيش اتصال بقاعدة البيانات. اتأكد من النت وحاول تاني.";
+  if (low.indexOf("jwt") > -1 || low.indexOf("api key") > -1) return "مفتاح الربط مع Supabase مش صح. راجع المفتاح اللي في الملف.";
+  if (low.indexOf("shift_type") > -1) return "قاعدة البيانات لسه مش متفعّل فيها نوع الشفت ده (لونج). حدّث إعداد جدول الشفتات في Supabase وبعدين حاول تاني.";
+  if (low.indexOf("row-level security") > -1 || low.indexOf("permission denied") > -1) return "قاعدة البيانات رفضت العملية. اتأكد إن تحديث SQL بتاع فتح البيانات اتنفذ في Supabase.";
+  return (fallback || "حصلت مشكلة غير متوقعة.") + (m ? " (" + m + ")" : "");
+}
+
+function setBusy(btn, busy, busyText) {
+  if (!btn) return;
+  if (busy) { btn.dataset.label = btn.innerHTML; btn.disabled = true; if (busyText) btn.textContent = busyText; }
+  else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+}
+
+/* ================= تحميل بيانات الشهر ================= */
+function loadMonth() {
+  if (!db) return;
+  var month = state.month || currentMonth();
+  var from = month + "-01", to = nextMonthStart(month);
+  $("loading-line").classList.remove("hidden");
+  Promise.all([
+    db.from("shifts").select("*").gte("shift_date", from).lt("shift_date", to)
+      .order("shift_date", { ascending: false }).order("created_at", { ascending: false }),
+    db.from("expenses").select("*").gte("expense_date", from).lt("expense_date", to)
+      .order("expense_date", { ascending: false }).order("created_at", { ascending: false }),
+    db.from("salaries").select("*").eq("month", month).order("employee_name", { ascending: true })
+  ]).then(function (results) {
+    $("loading-line").classList.add("hidden");
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].error) { showAlert(arabicError(results[i].error, "ما عرفناش نحمّل بيانات الشهر."), true); return; }
+    }
+    state.shifts = results[0].data || [];
+    state.expenses = results[1].data || [];
+    state.salaries = results[2].data || [];
+    state.loaded = true;
+    state.confirmDelete = null;
+    render();
+  }).catch(function (err) {
+    $("loading-line").classList.add("hidden");
+    showAlert(arabicError(err, "ما عرفناش نحمّل بيانات الشهر."), true);
+  });
+}
+
+function salaryNet(s) { return num(s.base_salary); }
+function sumBy(rows, fn) { return rows.reduce(function (a, r) { return a + fn(r); }, 0); }
+
+function rowActions(table, id) {
+  if (state.confirmDelete === table + ":" + id) {
+    return '<div class="row-actions"><span class="delete-q">متأكد من الحذف؟</span>' +
+      '<button type="button" class="small-btn confirm-del" data-confirm-del="' + table + '" data-id="' + esc(id) + '">أيوه، احذف</button>' +
+      '<button type="button" class="small-btn" data-cancel-del="1">إلغاء</button></div>';
+  }
+  return '<div class="row-actions">' +
+    '<button type="button" class="small-btn" data-edit="' + table + '" data-id="' + esc(id) + '">تعديل</button>' +
+    '<button type="button" class="small-btn danger" data-del="' + table + '" data-id="' + esc(id) + '">حذف</button></div>';
+}
+
+function render() {
+  var revenue = sumBy(state.shifts, function (r) { return num(r.amount); });
+  var expenses = sumBy(state.expenses, function (r) { return num(r.amount); });
+  var salaries = sumBy(state.salaries, salaryNet);
+  var profit = revenue - expenses - salaries;
+  var mName = monthName(state.month);
+
+  $("month-name").textContent = mName;
+  $("sum-revenue").innerHTML = money(revenue);
+  $("sum-expenses").innerHTML = money(expenses);
+  $("sum-salaries").innerHTML = money(salaries);
+  $("sum-shift-count").textContent = state.shifts.length;
+  $("sum-profit").innerHTML = money(profit);
+  $("sum-profit").style.color = profit < 0 ? "var(--red)" : "var(--green)";
+
+  $("shifts-list-title").textContent = "شفتات " + mName;
+  $("expenses-list-title").textContent = "مصروفات " + mName;
+  $("salaries-list-title").textContent = "مرتبات " + mName;
+  $("shifts-total").innerHTML = state.shifts.length ? money(revenue) : "";
+  $("expenses-total").innerHTML = state.expenses.length ? money(expenses) : "";
+  $("salaries-total").innerHTML = state.salaries.length ? money(salaries) : "";
+
+  renderShifts();
+  renderExpenses();
+  renderSalaries();
+}
+
+function renderShifts() {
+  var daily = {};
+  state.shifts.forEach(function (r) { daily[r.shift_date] = (daily[r.shift_date] || 0) + num(r.amount); });
+  $("shifts-list").innerHTML = state.shifts.length
+    ? '<ul class="rows">' + state.shifts.map(function (r) {
+        return "<li><div class=\"row-main\">" +
+          '<div class="row-title">' + esc(fmtDate(r.shift_date)) +
+          ' <span class="badge ' + esc(r.shift_type) + '">' + esc(SHIFT_LABELS[r.shift_type] || r.shift_type) + "</span></div>" +
+          '<div class="row-meta">إجمالي اليوم: ' + moneyPlain(daily[r.shift_date]) +
+          (r.notes ? " · " + esc(r.notes) : "") + "</div>" +
+          '</div><div class="row-amount" style="color:var(--green)">' + money(r.amount) + "</div>" +
+          rowActions("shifts", r.id) + "</li>";
+      }).join("") + "</ul>"
+    : '<div class="empty"><strong>مفيش شفتات مقفولة في ' + esc(monthName(state.month)) + '</strong>سجّل حصيلة أول شفت من النموذج اللي فوق.</div>';
+}
+
+function renderExpenses() {
+  $("expense-search-box").classList.toggle("hidden", state.expenses.length <= 3);
+  var itemTotals = {}, itemOrder = [];
+  state.expenses.forEach(function (r) {
+    var item = String(r.category || "").trim() || "أخرى";
+    if (!(item in itemTotals)) { itemTotals[item] = 0; itemOrder.push(item); }
+    itemTotals[item] += num(r.amount);
+  });
+  var known = {};
+  Array.prototype.forEach.call($("category-list").options, function (o) { known[o.value] = true; });
+  itemOrder.forEach(function (item) {
+    if (!known[item]) {
+      var opt = document.createElement("option");
+      opt.value = item;
+      $("category-list").appendChild(opt);
+    }
+  });
+  $("expense-item-totals").innerHTML = itemOrder.length
+    ? '<ul class="rows">' + itemOrder.slice().sort(function (a, b) { return itemTotals[b] - itemTotals[a]; }).map(function (item) {
+        return "<li><div class=\"row-main\"><div class=\"row-title\">" + esc(item) + "</div></div>" +
+          '<div class="row-amount" style="color:var(--red)">' + money(itemTotals[item]) + "</div></li>";
+      }).join("") + "</ul>"
+    : "";
+  var q = state.expenseSearch.trim().toLowerCase();
+  var rows = state.expenses.filter(function (r) {
+    if (!q) return true;
+    return [r.category, r.expense_date, String(num(r.amount))]
+      .join(" ").toLowerCase().indexOf(q) > -1;
+  });
+  if (!state.expenses.length) {
+    $("expenses-list").innerHTML = '<div class="empty"><strong>مفيش مصروفات في ' + esc(monthName(state.month)) + '</strong>سجّل مصروف يدويًا، أو استورد ملف إكسل.</div>';
+    return;
+  }
+  if (!rows.length) {
+    $("expenses-list").innerHTML = '<div class="empty"><strong>مفيش نتائج للبحث ده</strong>جرّب كلمة تانية.</div>';
+    return;
+  }
+  $("expenses-list").innerHTML = '<ul class="rows">' + rows.map(function (r) {
+    var title = r.category || "أخرى";
+    return "<li><div class=\"row-main\">" +
+      '<div class="row-title">' + esc(title) + "</div>" +
+      '<div class="row-meta">' + esc(fmtDate(r.expense_date)) + "</div>" +
+      '</div><div class="row-amount" style="color:var(--red)">' + money(r.amount) + "</div>" +
+      rowActions("expenses", r.id) + "</li>";
+  }).join("") + "</ul>";
+}
+
+function renderSalaries() {
+  $("salaries-list").innerHTML = state.salaries.length
+    ? '<ul class="rows">' + state.salaries.map(function (r) {
+        return "<li><div class=\"row-main\">" +
+          '<div class="row-title">' + esc(r.employee_name) + "</div>" +
+          '</div><div class="row-amount" style="color:var(--orange)">' + money(salaryNet(r)) + "</div>" +
+          rowActions("salaries", r.id) + "</li>";
+      }).join("") + "</ul>"
+    : '<div class="empty"><strong>مفيش مرتبات في ' + esc(monthName(state.month)) + '</strong>ضيف مرتب كل موظف، أو انسخ موظفي الشهر اللي فات.</div>';
+}
+
+/* ================= التبويبات والشهر ================= */
+document.querySelectorAll("nav.tabs button").forEach(function (btn) {
+  btn.onclick = function () {
+    document.querySelectorAll("nav.tabs button").forEach(function (b) {
+      b.setAttribute("aria-selected", b === btn ? "true" : "false");
+    });
+    ["shifts", "expenses", "salaries", "backup"].forEach(function (t) {
+      $("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab);
+    });
+  };
+});
+
+$("month-picker").addEventListener("change", function () {
+  if (!this.value) { this.value = state.month; return; }
+  state.month = this.value;
+  cancelAllEdits();
+  hideAlert();
+  loadMonth();
+});
+
+function goToMonthOf(dateISO) {
+  var m = String(dateISO).slice(0, 7);
+  if (m && m !== state.month) { state.month = m; $("month-picker").value = m; }
+}
+
+$("expense-search").addEventListener("input", function () {
+  state.expenseSearch = this.value;
+  renderExpenses();
+});
+
+/* ================= حفظ وتعديل وحذف ================= */
+function saveRow(table, row, btn, done) {
+  var editingId = state.editing[table];
+  setBusy(btn, true, "جاري الحفظ…");
+  var query = editingId
+    ? db.from(table).update(row).eq("id", editingId)
+    : db.from(table).insert(row);
+  query.then(function (res) {
+    setBusy(btn, false);
+    if (res.error) { showAlert(arabicError(res.error, "ما عرفناش نحفظ."), true); return; }
+    done(!!editingId);
+  }).catch(function (err) {
+    setBusy(btn, false);
+    showAlert(arabicError(err, "ما عرفناش نحفظ."), true);
+  });
+}
+
+function setEditMode(table, id) {
+  state.editing[table] = id;
+  var conf = {
+    shifts: ["shift-form-title", "تعديل الشفت", "shift-submit", "حفظ التعديل", "shift-cancel-edit"],
+    expenses: ["expense-form-title", "تعديل المصروف", "expense-submit", "حفظ التعديل", "expense-cancel-edit"],
+    salaries: ["salary-form-title", "تعديل المرتب", "salary-submit", "حفظ التعديل", "salary-cancel-edit"]
+  }[table];
+  if (id) {
+    $(conf[0]).textContent = conf[1];
+    $(conf[2]).textContent = conf[3];
+    $(conf[4]).classList.remove("hidden");
+    $(conf[0]).scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+function cancelEdit(table) {
+  state.editing[table] = null;
+  var conf = {
+    shifts: ["shift-form-title", "تسجيل إغلاق شفت جديد", "shift-submit", "تسجيل وإغلاق الشفت", "shift-cancel-edit", "shift-form"],
+    expenses: ["expense-form-title", "تسجيل مصروف يدويًا", "expense-submit", "حفظ المصروف", "expense-cancel-edit", "expense-form"],
+    salaries: ["salary-form-title", "مرتب موظف في شهر الحساب", "salary-submit", "حفظ المرتب", "salary-cancel-edit", "salary-form"]
+  }[table];
+  $(conf[0]).textContent = conf[1];
+  $(conf[2]).textContent = conf[3];
+  $(conf[4]).classList.add("hidden");
+  $(conf[5]).reset();
+  if (table === "shifts") $("shift-date").value = todayISO();
+  if (table === "expenses") $("expense-date").value = todayISO();
+}
+function cancelAllEdits() { ["shifts", "expenses", "salaries"].forEach(cancelEdit); }
+$("shift-cancel-edit").onclick = function () { cancelEdit("shifts"); };
+$("expense-cancel-edit").onclick = function () { cancelEdit("expenses"); };
+$("salary-cancel-edit").onclick = function () { cancelEdit("salaries"); };
+
+function startEdit(table, id) {
+  var rows = state[table];
+  var r = rows.filter(function (x) { return String(x.id) === String(id); })[0];
+  if (!r) return;
+  state.confirmDelete = null;
+  if (table === "shifts") {
+    $("shift-date").value = r.shift_date;
+    $("shift-type").value = SHIFT_LABELS[r.shift_type] && r.shift_type !== "night" ? r.shift_type : "morning";
+    $("shift-amount").value = num(r.amount);
+    $("shift-notes").value = r.notes || "";
+  } else if (table === "expenses") {
+    $("expense-date").value = r.expense_date;
+    $("expense-category").value = r.category || "";
+    $("expense-amount").value = num(r.amount);
+  } else if (table === "salaries") {
+    $("salary-name").value = r.employee_name || "";
+    $("salary-base").value = num(r.base_salary);
+  }
+  setEditMode(table, r.id);
+  render();
+}
+
+$("shift-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var date = $("shift-date").value;
+  var amount = num($("shift-amount").value);
+  if (!date) { showAlert("اختار تاريخ الشفت الأول.", true); return; }
+  if (amount < 0) { showAlert("حصيلة الشفت ما تنفعش تبقى بالسالب.", true); return; }
+  var shiftType = $("shift-type").value;
+  saveRow("shifts", {
+    shift_date: date, shift_type: shiftType, amount: amount,
+    notes: $("shift-notes").value.trim()
+  }, $("shift-submit"), function (wasEdit) {
+    cancelEdit("shifts");
+    goToMonthOf(date);
+    showAlert(wasEdit ? "اتحفظ تعديل الشفت." :
+      "اتقفل شفت " + (SHIFT_LABELS[shiftType] || shiftType) + " واتحفظ.");
+    loadMonth();
+  });
+});
+
+$("expense-add-item").onclick = function () {
+  var item = $("expense-new-item").value.trim();
+  if (!item) { showAlert("اكتب اسم الـItem الجديد الأول.", true); return; }
+  var exists = Array.prototype.some.call($("category-list").options, function (o) { return o.value === item; });
+  if (!exists) {
+    var opt = document.createElement("option");
+    opt.value = item;
+    $("category-list").appendChild(opt);
+  }
+  $("expense-category").value = item;
+  $("expense-new-item").value = "";
+  showAlert("اتضاف Item: " + item + ". اكتب المبلغ واحفظ المصروف.");
+  $("expense-amount").focus();
+};
+
+$("expense-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var date = $("expense-date").value;
+  var amount = num($("expense-amount").value);
+  if (!date) { showAlert("اختار تاريخ المصروف الأول.", true); return; }
+  if (amount <= 0) { showAlert("اكتب مبلغ المصروف.", true); return; }
+  saveRow("expenses", {
+    expense_date: date,
+    category: $("expense-category").value.trim() || "أخرى",
+    description: "",
+    amount: amount
+  }, $("expense-submit"), function (wasEdit) {
+    cancelEdit("expenses");
+    goToMonthOf(date);
+    showAlert(wasEdit ? "اتحفظ تعديل المصروف." : "اتحفظ المصروف.");
+    loadMonth();
+  });
+});
+
+$("salary-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var name = $("salary-name").value.trim();
+  if (!name) { showAlert("اكتب اسم الموظف.", true); return; }
+  saveRow("salaries", {
+    month: state.month, employee_name: name,
+    base_salary: Math.max(0, num($("salary-base").value)),
+    bonuses: 0,
+    deductions: 0,
+    paid: false
+  }, $("salary-submit"), function (wasEdit) {
+    cancelEdit("salaries");
+    showAlert(wasEdit ? "اتحفظ تعديل مرتب " + name + "." :
+      "اتحفظ مرتب " + name + " في " + monthName(state.month) + ".");
+    loadMonth();
+  });
+});
+
+$("copy-prev-month").onclick = function () {
+  var btn = this;
+  var prev = prevMonth(state.month);
+  setBusy(btn, true, "جاري النسخ…");
+  db.from("salaries").select("*").eq("month", prev).order("employee_name", { ascending: true })
+    .then(function (res) {
+      if (res.error) throw res.error;
+      var prevRows = res.data || [];
+      if (!prevRows.length) {
+        setBusy(btn, false);
+        showAlert("مفيش مرتبات في " + monthName(prev) + " عشان ننسخ منها.", true);
+        return null;
+      }
+      var existing = {};
+      state.salaries.forEach(function (s) { existing[String(s.employee_name).trim()] = true; });
+      var toCopy = prevRows.filter(function (s) { return !existing[String(s.employee_name).trim()]; })
+        .map(function (s) {
+          return {
+            month: state.month, employee_name: s.employee_name,
+            base_salary: num(s.base_salary), bonuses: 0, deductions: 0, paid: false
+          };
+        });
+      if (!toCopy.length) {
+        setBusy(btn, false);
+        showAlert("موظفو " + monthName(prev) + " موجودين أصلًا في " + monthName(state.month) + ".");
+        return null;
+      }
+      return insertChunks("salaries", toCopy).then(function () {
+        setBusy(btn, false);
+        showAlert("اتنسخ " + toCopy.length + " موظف من " + monthName(prev) + " بالمرتب.");
+        loadMonth();
+      });
+    })
+    .catch(function (err) {
+      setBusy(btn, false);
+      showAlert(arabicError(err, "ما عرفناش ننسخ موظفي الشهر اللي فات."), true);
+    });
+};
+
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-edit],[data-del],[data-confirm-del],[data-cancel-del]");
+  if (!t || !db) return;
+  if (t.dataset.edit) { startEdit(t.dataset.edit, t.dataset.id); return; }
+  if (t.dataset.del) { state.confirmDelete = t.dataset.del + ":" + t.dataset.id; render(); return; }
+  if (t.dataset.cancelDel) { state.confirmDelete = null; render(); return; }
+  if (t.dataset.confirmDel) {
+    var table = t.dataset.confirmDel, id = t.dataset.id;
+    t.disabled = true; t.textContent = "جاري الحذف…";
+    db.from(table).delete().eq("id", id).then(function (res) {
+      if (res.error) { showAlert(arabicError(res.error, "ما عرفناش نحذف."), true); render(); return; }
+      if (String(state.editing[table]) === String(id)) cancelEdit(table);
+      state.confirmDelete = null;
+      showAlert("اتحذف السجل.");
+      loadMonth();
+    }).catch(function (err) {
+      showAlert(arabicError(err, "ما عرفناش نحذف."), true); render();
+    });
+    return;
+  }
+});
+
+/* ================= ملفات: تحميل و CSV ================= */
+function downloadBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+}
+function csvCell(v) {
+  var s = String(v == null ? "" : v);
+  return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function csvText(lines) {
+  return "\uFEFF" + lines.map(function (l) { return l.map(csvCell).join(","); }).join("\r\n");
+}
+
+$("csv-export").onclick = function () {
+  if (!state.expenses.length) { showAlert("مفيش مصروفات في " + monthName(state.month) + " عشان تنزل.", true); return; }
+  var lines = [["date", "category", "amount"]];
+  state.expenses.slice().reverse().forEach(function (r) {
+    lines.push([r.expense_date, r.category, num(r.amount)]);
+  });
+  downloadBlob(new Blob([csvText(lines)], { type: "text/csv;charset=utf-8" }),
+    "clinic-expenses-" + state.month + ".csv");
+  showAlert("نزل ملف مصروفات " + monthName(state.month) + ".");
+};
+
+$("report-download").onclick = function () {
+  var revenue = sumBy(state.shifts, function (r) { return num(r.amount); });
+  var expenses = sumBy(state.expenses, function (r) { return num(r.amount); });
+  var salaries = sumBy(state.salaries, salaryNet);
+  var lines = [
+    ["تقرير حسابات شفتات العيادة", monthName(state.month)],
+    [],
+    ["الملخص", "المبلغ (ج.م)"],
+    ["إيرادات الشفتات", revenue],
+    ["المصروفات", expenses],
+    ["المرتبات", salaries],
+    ["صافي الربح الشهري", revenue - expenses - salaries],
+    ["شفتات مسجلة في الشهر", state.shifts.length],
+    [],
+    ["الشفتات"],
+    ["التاريخ", "الشفت", "الحصيلة (ج.م)", "ملاحظات"]
+  ];
+  state.shifts.slice().reverse().forEach(function (r) {
+    lines.push([r.shift_date, SHIFT_LABELS[r.shift_type] || r.shift_type, num(r.amount), r.notes || ""]);
+  });
+  lines.push([], ["المصروفات"], ["التاريخ", "الـItem", "المبلغ (ج.م)"]);
+  state.expenses.slice().reverse().forEach(function (r) {
+    lines.push([r.expense_date, r.category || "", num(r.amount)]);
+  });
+  lines.push([], ["المرتبات"], ["اسم الموظف", "المرتب (ج.م)"]);
+  state.salaries.forEach(function (r) {
+    lines.push([r.employee_name, salaryNet(r)]);
+  });
+  downloadBlob(new Blob([csvText(lines)], { type: "text/csv;charset=utf-8" }),
+    "clinic-report-" + state.month + ".csv");
+  showAlert("نزل تقرير " + monthName(state.month) + ".");
+};
+
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  var firstLine = text.split(/\r?\n/)[0] || "";
+  var delim = ",";
+  if (firstLine.split(";").length > firstLine.split(",").length) delim = ";";
+  if (firstLine.indexOf("\t") > -1) delim = "\t";
+  var rows = [], row = [], cell = "", inQuotes = false;
+  for (var i = 0; i < text.length; i++) {
+    var c = text[i];
+    if (inQuotes) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inQuotes = false; }
+      else cell += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === delim) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.some(function (x) { return x.trim() !== ""; })) rows.push(row);
+      row = [];
+    } else cell += c;
+  }
+  row.push(cell);
+  if (row.some(function (x) { return x.trim() !== ""; })) rows.push(row);
+  return rows;
+}
+
+function parseAmount(raw) {
+  var s = String(raw == null ? "" : raw).replace(/[^\d.,\-]/g, "").trim();
+  if (!s) return NaN;
+  if (s.indexOf(",") > -1 && s.indexOf(".") > -1) s = s.replace(/,/g, "");
+  else if (/^-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, "");
+  else if (s.indexOf(",") > -1) s = s.replace(",", ".");
+  return Number(s);
+}
+
+function parseDate(raw) {
+  var s = String(raw == null ? "" : raw).trim(), m;
+  if ((m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/))) return m[1] + "-" + pad(m[2]) + "-" + pad(m[3]);
+  if ((m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/))) {
+    var a = Number(m[1]), b = Number(m[2]);
+    if (b > 12 && a <= 12) return m[3] + "-" + pad(a) + "-" + pad(b);
+    return m[3] + "-" + pad(b) + "-" + pad(a);
+  }
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    var d = new Date(Math.round((Number(s) - 25569) * 86400000));
+    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+  }
+  return null;
+}
+
+function insertChunks(table, rows) {
+  var chain = Promise.resolve();
+  for (var i = 0; i < rows.length; i += 500) {
+    (function (chunk) {
+      chain = chain.then(function () {
+        return db.from(table).insert(chunk).then(function (res) {
+          if (res.error) throw res.error;
+        });
+      });
+    })(rows.slice(i, i + 500));
+  }
+  return chain;
+}
+
+$("csv-import-btn").onclick = function () { $("csv-import").click(); };
+$("csv-import").addEventListener("change", function () {
+  var file = this.files[0];
+  this.value = "";
+  if (!file || !db) return;
+  file.text().then(function (text) {
+    var rows = parseCSV(text);
+    if (!rows.length) { showAlert("الملف فاضي.", true); return; }
+    var aliases = {
+      date: ["date", "expense_date", "expensedate", "التاريخ", "تاريخ", "اليوم"],
+      category: ["category", "type", "التصنيف", "تصنيف", "الفئة", "فئة", "النوع", "البند"],
+      description: ["description", "desc", "details", "notes", "البيان", "بيان", "الوصف", "وصف", "التفاصيل", "ملاحظات", "المصروف"],
+      amount: ["amount", "value", "cost", "price", "total", "المبلغ", "مبلغ", "القيمة", "قيمة", "التكلفة", "الإجمالي", "الاجمالي"]
+    };
+    function norm(s) { return String(s).trim().toLowerCase().replace(/[\s\-]+/g, "_"); }
+    var header = rows[0].map(norm);
+    var col = {}, found = 0;
+    Object.keys(aliases).forEach(function (key) {
+      col[key] = -1;
+      aliases[key].forEach(function (a) {
+        var idx = header.indexOf(norm(a));
+        if (idx > -1 && col[key] === -1) col[key] = idx;
+      });
+      if (col[key] > -1) found++;
+    });
+    var dataRows;
+    if (found >= 2 && col.date > -1 && col.amount > -1) dataRows = rows.slice(1);
+    else {
+      col = { date: 0, category: 1, description: 2, amount: 3 };
+      dataRows = parseDate(rows[0][0]) ? rows : rows.slice(1);
+    }
+    var clean = [], skipped = 0;
+    dataRows.forEach(function (r) {
+      var date = parseDate(r[col.date]);
+      var amount = parseAmount(r[col.amount]);
+      if (!date || !isFinite(amount) || amount < 0) { skipped++; return; }
+      clean.push({
+        expense_date: date,
+        category: col.category > -1 ? String(r[col.category] || "").trim() : "",
+        description: "",
+        amount: amount
+      });
+    });
+    if (!clean.length) {
+      showAlert("ما لقيناش سطور مصروفات صالحة في الملف. اتأكد إن فيه عمود تاريخ وعمود مبلغ.", true);
+      return;
+    }
+    state.pendingImport = clean;
+    $("import-confirm").innerHTML =
+      '<div class="confirm-box"><p>هنضيف ' + clean.length + " مصروف من الملف" +
+      (skipped ? "، وهنعدّي " + skipped + " سطر مش مفهوم" : "") +
+      ".\nالاستيراد بيضيف على اللي موجود، مش بيمسحه. لو استوردت نفس الملف مرتين، المصروفات هتتكرر.</p>" +
+      '<div class="actions"><button type="button" class="btn btn-primary" id="import-yes">استورد</button>' +
+      '<button type="button" class="btn btn-ghost" id="import-no">إلغاء</button></div></div>';
+    $("import-yes").onclick = function () {
+      var btn = this, rowsToAdd = state.pendingImport;
+      state.pendingImport = null;
+      setBusy(btn, true, "جاري الاستيراد…");
+      insertChunks("expenses", rowsToAdd).then(function () {
+        $("import-confirm").innerHTML = "";
+        goToMonthOf(rowsToAdd[0].expense_date);
+        showAlert("اتستورد " + rowsToAdd.length + " مصروف بنجاح.");
+        loadMonth();
+      }).catch(function (err) {
+        setBusy(btn, false);
+        showAlert(arabicError(err, "الاستيراد ما كملش."), true);
+      });
+    };
+    $("import-no").onclick = function () {
+      state.pendingImport = null;
+      $("import-confirm").innerHTML = "";
+    };
+  }).catch(function (err) {
+    showAlert(arabicError(err, "ما عرفناش نقرا ملف الـ CSV."), true);
+  });
+});
+
+/* ================= النسخة الاحتياطية ================= */
+function fetchAll(table) {
+  var all = [], from = 0;
+  function next() {
+    return db.from(table).select("*").order("created_at", { ascending: true }).range(from, from + 999)
+      .then(function (res) {
+        if (res.error) throw res.error;
+        all = all.concat(res.data || []);
+        if ((res.data || []).length === 1000) { from += 1000; return next(); }
+        return all;
+      });
+  }
+  return next();
+}
+
+$("backup-download").onclick = function () {
+  var btn = this;
+  setBusy(btn, true, "جاري تجهيز الملف…");
+  Promise.all([fetchAll("shifts"), fetchAll("expenses"), fetchAll("salaries")])
+    .then(function (r) {
+      setBusy(btn, false);
+      var payload = {
+        app: "clinic-shift-accounts", version: 1,
+        exported_at: new Date().toISOString(),
+        data: { shifts: r[0], expenses: r[1], salaries: r[2] }
+      };
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }),
+        "clinic-backup-" + todayISO() + ".json");
+      showAlert("نزل ملف النسخة الاحتياطية: " + r[0].length + " شفت، " + r[1].length + " مصروف، " + r[2].length + " مرتب.");
+    })
+    .catch(function (err) {
+      setBusy(btn, false);
+      showAlert(arabicError(err, "ما عرفناش نجهز ملف النسخة الاحتياطية."), true);
+    });
+};
+
+var DATE_RE = /^\d{4}-\d{2}-\d{2}$/, MONTH_RE = /^\d{4}-\d{2}$/;
+function sanitizeBackup(raw) {
+  var d = (raw && raw.data) || raw || {};
+  var shifts = (Array.isArray(d.shifts) ? d.shifts : []).filter(function (r) {
+    return r && DATE_RE.test(r.shift_date || "") && SHIFT_LABELS[r.shift_type] && num(r.amount) >= 0;
+  }).map(function (r) {
+    return { shift_date: r.shift_date, shift_type: r.shift_type, amount: num(r.amount), notes: String(r.notes || "") };
+  });
+  var expenses = (Array.isArray(d.expenses) ? d.expenses : []).filter(function (r) {
+    return r && DATE_RE.test(r.expense_date || "") && num(r.amount) >= 0;
+  }).map(function (r) {
+    return { expense_date: r.expense_date, category: String(r.category || ""), description: "", amount: num(r.amount) };
+  });
+  var salaries = (Array.isArray(d.salaries) ? d.salaries : []).filter(function (r) {
+    return r && MONTH_RE.test(r.month || "") && String(r.employee_name || "").trim();
+  }).map(function (r) {
+    return {
+      month: r.month, employee_name: String(r.employee_name).trim(),
+      base_salary: Math.max(0, num(r.base_salary)), bonuses: 0,
+      deductions: 0, paid: false
+    };
+  });
+  return { shifts: shifts, expenses: expenses, salaries: salaries };
+}
+
+$("backup-restore-btn").onclick = function () { $("backup-restore").click(); };
+$("backup-restore").addEventListener("change", function () {
+  var file = this.files[0];
+  this.value = "";
+  if (!file || !db) return;
+  file.text().then(function (text) {
+    var raw;
+    try { raw = JSON.parse(text); }
+    catch (e) { showAlert("الملف ده مش ملف نسخة احتياطية صالح (JSON).", true); return; }
+    var clean = sanitizeBackup(raw);
+    var total = clean.shifts.length + clean.expenses.length + clean.salaries.length;
+    if (!total) { showAlert("الملف مفيهوش بيانات صالحة للاسترجاع.", true); return; }
+    state.pendingRestore = clean;
+    $("restore-confirm").innerHTML =
+      '<div class="confirm-box"><p>الملف فيه ' + clean.shifts.length + " شفت، " +
+      clean.expenses.length + " مصروف، " + clean.salaries.length + " مرتب.\n\n" +
+      "الاسترجاع هيمسح بيانات الموقع الحالية كلها ويحط بيانات الملف مكانها. " +
+      "لو مش متأكد، نزّل ملف نسخة احتياطية من بياناتك الحالية الأول.</p>" +
+      '<div class="actions"><button type="button" class="btn btn-danger" id="restore-yes">أيوه، استرجع</button>' +
+      '<button type="button" class="btn btn-ghost" id="restore-no">إلغاء</button></div></div>';
+    $("restore-yes").onclick = function () {
+      var btn = this, data = state.pendingRestore;
+      state.pendingRestore = null;
+      setBusy(btn, true, "جاري الاسترجاع…");
+      var chain = Promise.resolve();
+      ["shifts", "expenses", "salaries"].forEach(function (table) {
+        chain = chain.then(function () {
+          return db.from(table).delete().not("id", "is", null).then(function (res) {
+            if (res.error) throw res.error;
+          });
+        });
+      });
+      chain
+        .then(function () { return insertChunks("shifts", data.shifts); })
+        .then(function () { return insertChunks("expenses", data.expenses); })
+        .then(function () { return insertChunks("salaries", data.salaries); })
+        .then(function () {
+          $("restore-confirm").innerHTML = "";
+          cancelAllEdits();
+          showAlert("اترجعت النسخة الاحتياطية بنجاح: " + data.shifts.length + " شفت، " +
+            data.expenses.length + " مصروف، " + data.salaries.length + " مرتب.");
+          loadMonth();
+        })
+        .catch(function (err) {
+          setBusy(btn, false);
+          showAlert(arabicError(err, "الاسترجاع ما كملش. راجع النت وحاول تاني من نفس الملف."), true);
+        });
+    };
+    $("restore-no").onclick = function () {
+      state.pendingRestore = null;
+      $("restore-confirm").innerHTML = "";
+    };
+  }).catch(function (err) {
+    showAlert(arabicError(err, "ما عرفناش نقرا ملف النسخة الاحتياطية."), true);
+  });
+});
+
+/* ================= البداية ================= */
+(function init() {
+  state.month = currentMonth();
+  $("month-picker").value = state.month;
+  $("month-name").textContent = monthName(state.month);
+  $("shift-date").value = todayISO();
+  $("expense-date").value = todayISO();
+  if (!db) {
+    showAlert("مكتبة الربط مع قاعدة البيانات ما اتحمّلتش. اتأكد من النت وحدّث الصفحة.", true);
+    return;
+  }
+  loadMonth();
+})();
+</script>
+</body>
+</html>
